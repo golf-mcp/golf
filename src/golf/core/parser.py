@@ -955,30 +955,14 @@ class AstParser:
         result = {}
 
         for key, value in zip(dict_node.keys, dict_node.values, strict=False):
-            # Extract the key
-            if isinstance(key, ast.Constant) and isinstance(key.value, str):
-                key_str = key.value
-            elif isinstance(key, ast.Str):  # For older Python versions
-                key_str = key.s
-            else:
-                # Skip non-string keys
+            # Skip non-string keys, including `**other` (key is None)
+            if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
                 continue
 
-            # Extract the value
-            if isinstance(value, ast.Constant):
-                # Handles strings, numbers, booleans, None
-                result[key_str] = value.value
-            elif isinstance(value, ast.Str):  # For older Python versions
-                result[key_str] = value.s
-            elif isinstance(value, ast.Num):  # For older Python versions
-                result[key_str] = value.n
-            elif isinstance(value, ast.NameConstant):  # For older Python versions (True/False/None)
-                result[key_str] = value.value
-            elif isinstance(value, ast.Name):
-                # Handle True/False/None as names
-                if value.id in ("True", "False", "None"):
-                    result[key_str] = {"True": True, "False": False, "None": None}[value.id]
-            # We could add more complex value handling here if needed
+            # Strings, numbers, booleans and None; anything else is skipped
+            extracted = self._literal_from_ast(value)
+            if extracted is not _UNSET:
+                result[key.value] = extracted
 
         return result
 
