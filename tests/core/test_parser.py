@@ -249,6 +249,39 @@ export = run
         assert len(components) == 1
         assert components[0].annotations == {"readOnlyHint": True, "destructiveHint": False}
 
+    def test_annotations_skip_values_that_are_not_literals(self, sample_project: Path) -> None:
+        """A name, a nested dict or `**other` in `annotations` is skipped, not an error."""
+        tool_file = sample_project / "tools" / "mixed_annotations.py"
+        tool_file.write_text(
+            '''"""Mixed annotations tool."""
+
+READ_ONLY = True
+EXTRA = {"openWorldHint": False}
+
+annotations = {
+    "title": "Mixed",
+    "readOnlyHint": READ_ONLY,
+    "idempotentHint": True,
+    "meta": {"nested": 1},
+    **EXTRA,
+}
+
+
+async def run() -> str:
+    """Read data."""
+    return "ok"
+
+
+export = run
+'''
+        )
+
+        parser = AstParser(sample_project)
+        components = parser.parse_file(tool_file)
+
+        assert len(components) == 1
+        assert components[0].annotations == {"title": "Mixed", "idempotentHint": True}
+
     def test_parses_tool_with_readonly_annotations(self, sample_project: Path) -> None:
         """Test parsing a tool with read-only annotations."""
         tool_file = sample_project / "tools" / "read_file.py"
